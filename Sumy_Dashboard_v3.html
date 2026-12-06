@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sumy Needs Assessment Dashboard v3</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#eef3f7;--card:#ffffff;--ink:#193746;--muted:#5e7180;--line:#dbe5eb;--head:#16465a;--blue:#287fc4;--orange:#df8b31;--green:#39956b;--red:#ba4b35;--soft:#f8fbfd;--shadow:0 8px 24px rgba(22,70,90,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(135deg,#16465a,#1f5f78);color:#fff;padding:24px 20px 18px}
+header .wrap, main{max-width:1540px;margin:auto}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:.2px} header p{margin:0;opacity:.95}
+main{padding:18px}
+.panel{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:1px solid rgba(22,70,90,.05)}
+.filters{display:grid;grid-template-columns:repeat(5,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+label.filter{background:var(--card);padding:12px;border-radius:12px;box-shadow:var(--shadow);border:1px solid rgba(22,70,90,.05);font-size:13px;font-weight:600;color:var(--muted)}
+select{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid #b9c8d2;border-radius:10px;background:#fff;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);padding:14px;border-radius:14px;box-shadow:var(--shadow);border:1px solid rgba(22,70,90,.05);position:relative;overflow:hidden}
+.kpi-heading{display:flex;align-items:center;gap:7px;margin-bottom:8px;min-height:26px}.card .icon{font-size:18px;opacity:.9;display:inline-block;flex-shrink:0}
+.card .title{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.card strong{display:block;font-size:30px;line-height:1.1;margin:4px 0 6px}
+.card small{color:var(--muted)} .accent{position:absolute;right:-10px;bottom:-18px;font-size:62px;opacity:.07}
+.layout,.chart-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;margin-bottom:14px}.chart-row{align-items:stretch}.chart-row .panel{min-width:0}
+.map-panel{padding:12px;position:relative;display:flex;min-height:480px} #map{flex:1;min-height:460px;width:100%;background:#dfe8ee;border-radius:12px;overflow:hidden}
+.side{padding:14px;display:grid;gap:12px;align-content:start}
+.section-title{margin:0 0 8px;font-size:17px}
+.note{color:var(--muted);font-size:12px;margin-top:-2px}
+.gap-item{margin-bottom:10px} .gap-label{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+.bar{height:12px;background:#e7eef2;margin:6px 0 4px;border-radius:999px;overflow:hidden} .bar i{display:block;height:100%;background:linear-gradient(90deg,#2b7da0,#3b9cc2);border-radius:999px}
+.unknown{font-size:11px;color:var(--muted)}
+.mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .mini{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center} .mini strong{display:block;font-size:20px}
+.triangle-bars .trow{display:grid;grid-template-columns:90px 1fr 42px;align-items:center;gap:8px;margin:8px 0} .trow .track{height:10px;background:#e7eef2;border-radius:999px;overflow:hidden} .trow .fill{height:100%;border-radius:999px}
+.ranking .rank{display:grid;grid-template-columns:24px 1fr 52px;gap:8px;align-items:center;margin:8px 0} .ranking .rbar{height:10px;background:#e7eef2;border-radius:999px;overflow:hidden} .ranking .rfill{height:100%;background:linear-gradient(90deg,#df8b31,#efae57);border-radius:999px}
+.padded{padding:14px}
+.table-wrap{overflow:auto} table{width:100%;border-collapse:collapse;background:var(--card)} td,th{padding:10px 9px;text-align:left;border-bottom:1px solid #dce4e8;vertical-align:top} th{background:var(--head);color:#fff;position:sticky;top:0} tbody tr:hover{background:#f7fbfd}
+footer{padding:6px 2px 18px} footer small{color:var(--muted)}
+.leaflet-popup-content-wrapper{border-radius:12px} .leaflet-tooltip{border:0;border-radius:6px;box-shadow:var(--shadow)}
+@media(max-width:1200px){.cards{grid-template-columns:repeat(3,minmax(160px,1fr))}.filters{grid-template-columns:repeat(3,minmax(160px,1fr))}}
+@media(max-width:900px){.layout,.chart-row{grid-template-columns:1fr}.map-panel{min-height:0}.cards{grid-template-columns:repeat(2,minmax(140px,1fr))}.filters{grid-template-columns:repeat(2,minmax(140px,1fr))}#map{height:420px;min-height:420px}}
+@media(max-width:560px){.cards,.filters,.mini-grid{grid-template-columns:1fr} h1{font-size:24px} .card strong{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Sumy Oblast | Needs Assessment Dashboard</h1>
+    <p>Hromada-level evidence • September–October 2026 fieldwork</p>
+  </div>
+</header>
+<main>
+  <div class="filters">
+    <label class="filter">Triangle<select id="tri"><option>All</option></select></label>
+    <label class="filter">Raion<select id="raion"><option>All</option></select></label>
+    <label class="filter">Location type<select id="type"><option>All</option></select></label>
+    <label class="filter">Map indicator<select id="metric"></select></label>
+    <label class="filter">Gap filter<select id="gap"><option value="All">All locations</option></select></label>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="layout">
+    <div class="panel map-panel">
+      <div id="map"></div>
+    </div>
+
+    <aside class="panel side">
+      <section>
+        <h2 class="section-title">Documented gaps</h2>
+        <div class="note">Blue = documented gap; missing evidence is not zero. Counts refer to hromadas, not people.</div>
+        <div id="bars"></div>
+      </section>
+      <section>
+        <h2 class="section-title">Selected indicator summary</h2>
+        <div class="mini-grid" id="metricSummary"></div>
+      </section>
+    </aside>
+  </div>
+
+
+  <div class="chart-row">
+      <section class="panel padded">
+        <h2 class="section-title">Hromadas by triangle</h2>
+        <div class="triangle-bars" id="triangleBars"></div>
+      </section>
+      <section class="panel padded">
+        <h2 class="section-title">Top 5 by selected indicator</h2>
+        <div class="ranking" id="ranking"></div>
+      </section>
+  </div>
+
+  <div class="panel padded table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Hromada</th>
+          <th>Triangle</th>
+          <th>Population estimate</th>
+          <th>Registered IDPs</th>
+          <th>Selected indicator</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <small>Source: Annex B. Hromada profiles; geo_adm3.xlsx. Population midpoint is analytical; reference dates vary. Registered IDPs are not physical presence. Points represent ADM3 centres only.</small>
+  </footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const data=[{"pcode": "UA5902007", "hromada": "Konotop", "adm3_name_en": "Konotopska", "adm3_name_uk": "Конотопська", "triangle": "T1", "raion": "Konotop", "type": "City", "location_type": "Anchor", "latitude": 51.204419, "longitude": 33.225743, "population_low": 67321, "population_high": 67321, "population_midpoint": 67321.0, "registered_idps": 3795, "registered_idp_pct_reported": 5.6, "persons_with_disabilities": 4565, "children_under18": 9008, "actors_reporting_2026": 24, "actors_active_jul_aug": 18, "own_revenue_pct": 73.0, "budget_reported_uah_m": 887.8, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -23.0, "population_change_reference": "2022", "water_service_problem": null, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": 1, "backup_power_gap": 1}, {"pcode": "UA5902009", "hromada": "Krolevets", "adm3_name_en": "Krolevetska", "adm3_name_uk": "Кролевецька", "triangle": "T1", "raion": "Konotop", "type": "City", "location_type": "Anchor", "latitude": 51.534339, "longitude": 33.44044, "population_low": 30520, "population_high": 30520, "population_midpoint": 30520.0, "registered_idps": 1359, "registered_idp_pct_reported": 4.5, "persons_with_disabilities": 2500, "children_under18": 3801, "actors_reporting_2026": 20, "actors_active_jul_aug": 12, "own_revenue_pct": 54.0, "budget_reported_uah_m": 501.8, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -12.9, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5902015", "hromada": "Putyvl", "adm3_name_en": "Putyvlska", "adm3_name_uk": "Путивльська", "triangle": "T1", "raion": "Konotop", "type": "City", "location_type": "Anchor", "latitude": 51.395863, "longitude": 33.823504, "population_low": 17569, "population_high": 17569, "population_midpoint": 17569.0, "registered_idps": 1732, "registered_idp_pct_reported": 9.9, "persons_with_disabilities": 1368, "children_under18": 2394, "actors_reporting_2026": 22, "actors_active_jul_aug": 15, "own_revenue_pct": 58.0, "budget_reported_uah_m": 248.3, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -13.7, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": 1, "backup_power_gap": null}, {"pcode": "UA5902005", "hromada": "Dubovyazivka", "adm3_name_en": "Duboviazivska", "adm3_name_uk": "Дубов'язівська", "triangle": "T1", "raion": "Konotop", "type": "Settlement", "location_type": "Additional", "latitude": 51.12502, "longitude": 33.450939, "population_low": 9293, "population_high": 9293, "population_midpoint": 9293.0, "registered_idps": 415, "registered_idp_pct_reported": 4.5, "persons_with_disabilities": 545, "children_under18": 1089, "actors_reporting_2026": 11, "actors_active_jul_aug": 7, "own_revenue_pct": null, "budget_reported_uah_m": 115.9, "budget_basis": "General fund", "population_change_pct": -4.5, "population_change_reference": "01.2024", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5902013", "hromada": "Popivka", "adm3_name_en": "Popivska", "adm3_name_uk": "Попівська", "triangle": "T1", "raion": "Konotop", "type": "Rural", "location_type": "Additional", "latitude": 51.083473, "longitude": 33.152867, "population_low": 13144, "population_high": 13400, "population_midpoint": 13272.0, "registered_idps": null, "registered_idp_pct_reported": null, "persons_with_disabilities": null, "children_under18": 1836, "actors_reporting_2026": 12, "actors_active_jul_aug": 8, "own_revenue_pct": 75.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": null, "population_change_reference": null, "water_service_problem": 0, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": 1}, {"pcode": "UA5902001", "hromada": "Bochechky", "adm3_name_en": "Bochechkivska", "adm3_name_uk": "Бочечківська", "triangle": "T1", "raion": "Konotop", "type": "Rural", "location_type": "Additional", "latitude": 51.3162, "longitude": 33.490159, "population_low": 3660, "population_high": 3660, "population_midpoint": 3660.0, "registered_idps": 156, "registered_idp_pct_reported": 4.3, "persons_with_disabilities": 255, "children_under18": 416, "actors_reporting_2026": 11, "actors_active_jul_aug": 5, "own_revenue_pct": 77.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": 3.2, "population_change_reference": "2022", "water_service_problem": null, "education_shelter_gap": null, "medical_staff_gap": 1, "education_staff_gap": 1, "backup_power_gap": 1}, {"pcode": "UA5902003", "hromada": "Buryn", "adm3_name_en": "Burynska", "adm3_name_uk": "Буринська", "triangle": "T1", "raion": "Konotop", "type": "City", "location_type": "Additional", "latitude": 51.149098, "longitude": 33.826399, "population_low": 20672, "population_high": 20672, "population_midpoint": 20672.0, "registered_idps": 1818, "registered_idp_pct_reported": 8.8, "persons_with_disabilities": 1556, "children_under18": 2146, "actors_reporting_2026": 15, "actors_active_jul_aug": 11, "own_revenue_pct": 71.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -1.9, "population_change_reference": "pre-2022", "water_service_problem": null, "education_shelter_gap": null, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5904011", "hromada": "Okhtyrka", "adm3_name_en": "Okhtyrska", "adm3_name_uk": "Охтирська", "triangle": "T2", "raion": "Okhtyrka", "type": "City", "location_type": "Anchor", "latitude": 50.311888, "longitude": 34.900565, "population_low": 44900, "population_high": 46370, "population_midpoint": 45635.0, "registered_idps": 4158, "registered_idp_pct_reported": 9.3, "persons_with_disabilities": null, "children_under18": null, "actors_reporting_2026": 25, "actors_active_jul_aug": 17, "own_revenue_pct": 65.0, "budget_reported_uah_m": 670.9, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -2.7, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": null, "education_staff_gap": 1, "backup_power_gap": 1}, {"pcode": "UA5908011", "hromada": "Lebedyn", "adm3_name_en": "Lebedynska", "adm3_name_uk": "Лебединська", "triangle": "T2", "raion": "Sumy", "type": "City", "location_type": "Anchor", "latitude": 50.623998, "longitude": 34.466028, "population_low": 37638, "population_high": 37638, "population_midpoint": 37638.0, "registered_idps": 4340, "registered_idp_pct_reported": 11.5, "persons_with_disabilities": 2165, "children_under18": 5110, "actors_reporting_2026": 25, "actors_active_jul_aug": 11, "own_revenue_pct": 67.0, "budget_reported_uah_m": 530.2, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -9.1, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": 0, "backup_power_gap": 1}, {"pcode": "UA5904005", "hromada": "Hrun", "adm3_name_en": "Hrunska", "adm3_name_uk": "Грунська", "triangle": "T2", "raion": "Okhtyrka", "type": "Rural", "location_type": "Additional", "latitude": 50.212673, "longitude": 34.636226, "population_low": 4083, "population_high": 4083, "population_midpoint": 4083.0, "registered_idps": 1200, "registered_idp_pct_reported": 29.0, "persons_with_disabilities": 247, "children_under18": 531, "actors_reporting_2026": 14, "actors_active_jul_aug": 8, "own_revenue_pct": 51.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -15.4, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": 1}, {"pcode": "UA5904015", "hromada": "Chernechchyna", "adm3_name_en": "Chernechchynska", "adm3_name_uk": "Чернеччинська", "triangle": "T2", "raion": "Okhtyrka", "type": "Rural", "location_type": "Additional", "latitude": 50.218636, "longitude": 34.891597, "population_low": 9522, "population_high": 9522, "population_midpoint": 9522.0, "registered_idps": 2609, "registered_idp_pct_reported": 27.4, "persons_with_disabilities": 572, "children_under18": 1418, "actors_reporting_2026": 15, "actors_active_jul_aug": 9, "own_revenue_pct": 80.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -14.9, "population_change_reference": "pre-2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": 1, "backup_power_gap": null}, {"pcode": "UA5904009", "hromada": "Komyshi", "adm3_name_en": "Komyshanska", "adm3_name_uk": "Комишанська", "triangle": "T2", "raion": "Okhtyrka", "type": "Rural", "location_type": "Additional", "latitude": 50.315945, "longitude": 34.528579, "population_low": 2815, "population_high": 2815, "population_midpoint": 2815.0, "registered_idps": 531, "registered_idp_pct_reported": 18.9, "persons_with_disabilities": 149, "children_under18": 427, "actors_reporting_2026": 7, "actors_active_jul_aug": 3, "own_revenue_pct": 85.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -13.1, "population_change_reference": "pre-2022", "water_service_problem": null, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": 0, "backup_power_gap": null}, {"pcode": "UA5904007", "hromada": "Kyrykivka", "adm3_name_en": "Kyrykivska", "adm3_name_uk": "Кириківська", "triangle": "T2", "raion": "Okhtyrka", "type": "Settlement", "location_type": "Additional", "latitude": 50.318997, "longitude": 35.18271, "population_low": 6323, "population_high": 6323, "population_midpoint": 6323.0, "registered_idps": 1949, "registered_idp_pct_reported": 30.8, "persons_with_disabilities": 381, "children_under18": 882, "actors_reporting_2026": 14, "actors_active_jul_aug": 6, "own_revenue_pct": 55.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -15.4, "population_change_reference": "pre-2022", "water_service_problem": 1, "education_shelter_gap": 1, "medical_staff_gap": 0, "education_staff_gap": null, "backup_power_gap": 1}, {"pcode": "UA5904001", "hromada": "Boromlia", "adm3_name_en": "Boromlianska", "adm3_name_uk": "Боромлянська", "triangle": "T2", "raion": "Okhtyrka", "type": "Rural", "location_type": "Additional", "latitude": 50.624006, "longitude": 34.987746, "population_low": 5190, "population_high": 5190, "population_midpoint": 5190.0, "registered_idps": 703, "registered_idp_pct_reported": 13.5, "persons_with_disabilities": 276, "children_under18": null, "actors_reporting_2026": 13, "actors_active_jul_aug": 9, "own_revenue_pct": null, "budget_reported_uah_m": 64.7, "budget_basis": "Expenditure", "population_change_pct": null, "population_change_reference": null, "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5906011", "hromada": "Romny", "adm3_name_en": "Romenska", "adm3_name_uk": "Роменська", "triangle": "T3", "raion": "Romny", "type": "City", "location_type": "Anchor", "latitude": 50.752698, "longitude": 33.43234, "population_low": 57366, "population_high": 57366, "population_midpoint": 57366.0, "registered_idps": 3301, "registered_idp_pct_reported": 5.8, "persons_with_disabilities": 3784, "children_under18": 7902, "actors_reporting_2026": 24, "actors_active_jul_aug": 15, "own_revenue_pct": 73.0, "budget_reported_uah_m": 921.5, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": 5.7, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5906007", "hromada": "Lypova Dolyna", "adm3_name_en": "Lypovodolynska", "adm3_name_uk": "Липоводолинська", "triangle": "T3", "raion": "Romny", "type": "Settlement", "location_type": "Anchor", "latitude": 50.592184, "longitude": 33.809338, "population_low": 11453, "population_high": 11453, "population_midpoint": 11453.0, "registered_idps": 1222, "registered_idp_pct_reported": 10.7, "persons_with_disabilities": 708, "children_under18": 1681, "actors_reporting_2026": 12, "actors_active_jul_aug": 6, "own_revenue_pct": 82.0, "budget_reported_uah_m": 242.6, "budget_basis": "Reported budget; basis unspecified", "population_change_pct": -8.4, "population_change_reference": "2022", "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": 1}, {"pcode": "UA5906009", "hromada": "Nedryhailiv", "adm3_name_en": "Nedryhailivska", "adm3_name_uk": "Недригайлівська", "triangle": "T3", "raion": "Romny", "type": "Settlement", "location_type": "Additional", "latitude": 50.877077, "longitude": 33.888763, "population_low": 12366, "population_high": 12366, "population_midpoint": 12366.0, "registered_idps": 1460, "registered_idp_pct_reported": 11.8, "persons_with_disabilities": 862, "children_under18": 1519, "actors_reporting_2026": 21, "actors_active_jul_aug": 9, "own_revenue_pct": 79.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -7.6, "population_change_reference": "pre-2022", "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5906001", "hromada": "Andriiashivka", "adm3_name_en": "Andriiashivska", "adm3_name_uk": "Андріяшівська", "triangle": "T3", "raion": "Romny", "type": "Rural", "location_type": "Additional", "latitude": 50.5873, "longitude": 33.333039, "population_low": 7356, "population_high": 7356, "population_midpoint": 7356.0, "registered_idps": 530, "registered_idp_pct_reported": 7.2, "persons_with_disabilities": 356, "children_under18": 972, "actors_reporting_2026": 10, "actors_active_jul_aug": 5, "own_revenue_pct": 83.0, "budget_reported_uah_m": 200.0, "budget_basis": "KII estimate", "population_change_pct": -4.7, "population_change_reference": "pre-2022", "water_service_problem": null, "education_shelter_gap": 1, "medical_staff_gap": 1, "education_staff_gap": null, "backup_power_gap": 1}, {"pcode": "UA5906015", "hromada": "Khmeliv", "adm3_name_en": "Khmelivska", "adm3_name_uk": "Хмелівська", "triangle": "T3", "raion": "Romny", "type": "Rural", "location_type": "Additional", "latitude": 50.923418, "longitude": 33.519431, "population_low": 5424, "population_high": 5424, "population_midpoint": 5424.0, "registered_idps": 452, "registered_idp_pct_reported": 8.3, "persons_with_disabilities": 430, "children_under18": 690, "actors_reporting_2026": 9, "actors_active_jul_aug": 5, "own_revenue_pct": 74.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": 4.0, "population_change_reference": "about 5,200 pre-invasion", "water_service_problem": 1, "education_shelter_gap": null, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": null}, {"pcode": "UA5906013", "hromada": "Synivka", "adm3_name_en": "Synivska", "adm3_name_uk": "Синівська", "triangle": "T3", "raion": "Romny", "type": "Rural", "location_type": "Additional", "latitude": 50.593598, "longitude": 34.097785, "population_low": 3758, "population_high": 3758, "population_midpoint": 3758.0, "registered_idps": 515, "registered_idp_pct_reported": 13.7, "persons_with_disabilities": 245, "children_under18": 482, "actors_reporting_2026": 10, "actors_active_jul_aug": 5, "own_revenue_pct": 71.0, "budget_reported_uah_m": null, "budget_basis": null, "population_change_pct": -8.7, "population_change_reference": "pre-2022", "water_service_problem": null, "education_shelter_gap": null, "medical_staff_gap": null, "education_staff_gap": null, "backup_power_gap": null}];
+const gaps={water_service_problem:'Water service problem',education_shelter_gap:'Education shelter gap',medical_staff_gap:'Medical staff gap',education_staff_gap:'Education staffing gap',backup_power_gap:'Backup power gap'};
+const metrics={population_midpoint:'Population estimate',registered_idps:'Registered IDPs',registered_idp_pct_reported:'Registered IDP share (%)',persons_with_disabilities:'Persons with disabilities',children_under18:'Children under 18',actors_reporting_2026:'Actors reporting',...gaps};
+const triangleColors={T1:'#287fc4',T2:'#df8b31',T3:'#39956b'};
+const el=id=>document.getElementById(id);
+function opt(id,values){for(const [v,t] of values) el(id).add(new Option(t,v));}
+for(const [id,key] of [['tri','triangle'],['raion','raion'],['type','location_type']]){
+  opt(id,[...new Set(data.map(d=>d[key]))].sort().map(x=>[x,x]));
+}
+opt('metric',Object.entries(metrics));
+opt('gap',Object.entries(gaps));
+const fmt=n=>n==null?'Unknown':Number(n).toLocaleString('en-US');
+const fmt1=n=>n==null?'Unknown':Number(n).toLocaleString('en-US',{maximumFractionDigits:1,minimumFractionDigits: (Math.abs(n)%1)?1:0});
+const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
+let map=L.map('map',{zoomControl:true}).setView([50.85,34.1],8);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
+let layer=L.layerGroup().addTo(map);
+
+function currentFiltered(){
+  let g=el('gap').value;
+  return data.filter(d=>[['tri','triangle'],['raion','raion'],['type','location_type']].every(([id,k])=>el(id).value==='All'||d[k]===el(id).value)&&(g==='All'||d[g]===1));
+}
+
+function card(icon,title,value,note,accent){
+  return `<div class="card"><div class="kpi-heading"><span class="icon">${icon}</span><div class="title">${title}</div></div><strong>${value}</strong><small>${note}</small><div class="accent">${accent}</div></div>`;
+}
+
+function update(){
+  let m=el('metric').value;
+  let a=currentFiltered();
+  const isGap = m in gaps;
+  let sum=k=>a.reduce((s,d)=>s+(d[k]??0),0);
+  let coverage=k=>a.filter(d=>d[k]!=null).length;
+  let vals=a.map(d=>d[m]).filter(v=>v!=null && typeof v==='number');
+  let maxVal = Math.max(1,...a.map(d=>d[m]??0));
+
+  // Top cards
+  const popLow=sum('population_low'), popHigh=sum('population_high');
+  const covM=coverage(m);
+  el('cards').innerHTML=[
+    card('📍','Hromadas',a.length,`of ${data.length} assessed`,'◌'),
+    card('👥','Population estimate',fmt(Math.round(sum('population_midpoint'))),`${fmt(Math.round(popLow))}–${fmt(Math.round(popHigh))}`,'◔'),
+    card('🏠','Registered IDPs',fmt(sum('registered_idps')),`${coverage('registered_idps')}/${a.length} with data`,'◑'),
+    card('❗','Reporting incidences',fmt(sum('actors_reporting_2026')),'Not unique organisations','◕'),
+    card('📊','Selected indicator coverage',`${covM}/${a.length}`,isGap?'Known evidence states only':'Locations with usable data','◉')
+  ].join('');
+
+  // Gap bars
+  el('bars').innerHTML=Object.entries(gaps).map(([k,t])=>{
+    let n=a.filter(d=>d[k]===1).length;
+    let unk=a.filter(d=>d[k]==null).length;
+    return `<div class="gap-item"><div class="gap-label"><span>${t}</span><b>${n}/${a.length}</b></div><div class="bar"><i style="width:${a.length?100*n/a.length:0}%"></i></div><div class="unknown">${unk} unknown</div></div>`;
+  }).join('');
+
+  // Triangle bars
+  const triCounts = ['T1','T2','T3'].map(t=>({t, n:a.filter(d=>d.triangle===t).length}));
+  el('triangleBars').innerHTML = triCounts.map(r=>`<div class="trow"><div>${r.t}</div><div class="track"><div class="fill" style="width:${a.length?100*r.n/a.length:0}%;background:${triangleColors[r.t]}"></div></div><div><b>${r.n}</b></div></div>`).join('');
+
+  // Ranking by selected indicator
+  let ranked = a.map(d=>({name:d.hromada, value:d[m]})).filter(x=>x.value!=null && (!isGap || x.value===1)).sort((x,y)=>(y.value||0)-(x.value||0)).slice(0,5);
+  if(isGap){
+     ranked = a.filter(d=>d[m]===1).slice(0,5).map(d=>({name:d.hromada, value:1}));
+  }
+  el('ranking').innerHTML = ranked.length ? ranked.map((r,i)=>`<div class="rank"><div><b>${i+1}</b></div><div><div style="font-size:12px;margin-bottom:3px">${r.name}</div><div class="rbar"><div class="rfill" style="width:${isGap?100:(100*(r.value||0)/Math.max(1,...ranked.map(x=>x.value||0)))}%"></div></div></div><div style="text-align:right"><b>${isGap?'Gap':fmt1(r.value)}</b></div></div>`).join('') : '<div class="note">No data available for current selection.</div>';
+
+  // Metric summary
+  let minVal = vals.length ? Math.min(...vals) : null;
+  let meanVal = vals.length ? avg(vals) : null;
+  let maxNonNull = vals.length ? Math.max(...vals) : null;
+  let filled = covM;
+  if(isGap){
+    const gapYes = a.filter(d=>d[m]===1).length;
+    const gapNo = a.filter(d=>d[m]===0).length;
+    const gapUnknown = a.filter(d=>d[m]==null).length;
+    el('metricSummary').innerHTML = [
+      ['Reported gap', gapYes],
+      ['Explicit negative', gapNo],
+      ['Unknown', gapUnknown]
+    ].map(([t,v])=>`<div class="mini"><small>${t}</small><strong>${v}</strong></div>`).join('');
+  } else {
+    el('metricSummary').innerHTML = [
+      ['Min', minVal==null?'Unknown':fmt1(minVal)],
+      ['Average', meanVal==null?'Unknown':fmt1(meanVal)],
+      ['Max', maxNonNull==null?'Unknown':fmt1(maxNonNull)]
+    ].map(([t,v])=>`<div class="mini"><small>${t}</small><strong>${v}</strong></div>`).join('');
+  }
+
+  // Map markers
+  layer.clearLayers();
+  for(const d of a){
+    let v=d[m];
+    let color = v==null ? '#999' : isGap ? (v===1 ? '#ba4b35' : '#39956b') : triangleColors[d.triangle];
+    let radius = v==null || isGap ? 9 : 6 + 18*Math.sqrt(v/maxVal);
+    const popup = `
+      <div style="min-width:220px">
+        <div style="font-weight:800;font-size:15px">${d.hromada}</div>
+        <div style="color:#5e7180;margin-bottom:6px">${d.triangle} · ${d.location_type} · ${d.raion} raion</div>
+        <div><b>${metrics[m]}:</b> ${isGap ? (v==null?'Unknown':(v===1?'Reported gap':'Explicit negative')) : fmt(v)}</div>
+        <div><b>Population:</b> ${fmt(d.population_midpoint)}</div>
+        <div><b>Registered IDPs:</b> ${fmt(d.registered_idps)}</div>
+        <div><b>Actors reporting:</b> ${fmt(d.actors_reporting_2026)}</div>
+      </div>`;
+    L.circleMarker([d.latitude,d.longitude],{radius, color:'#fff', weight:1.6, fillColor:color, fillOpacity:.88})
+      .bindTooltip(d.hromada)
+      .bindPopup(popup)
+      .addTo(layer);
+  }
+
+
+  // Table
+  el('rows').innerHTML = a.map(d=>`<tr><td><b>${d.hromada}</b><br><small>${d.raion} raion</small></td><td>${d.triangle}</td><td>${fmt(d.population_midpoint)}</td><td>${fmt(d.registered_idps)}</td><td>${isGap ? (d[m]==null?'Unknown':(d[m]===1?'Reported gap':'Explicit negative')) : fmt(d[m])}</td></tr>`).join('');
+
+  if(a.length){
+    map.fitBounds(a.map(d=>[d.latitude,d.longitude]),{padding:[35,35],maxZoom:10});
+  }
+}
+
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',update));
+map.invalidateSize({pan:false});
+update();
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => map.invalidateSize({pan:false})).observe(el('map'));
+}
+</script>
+</body>
+</html>
